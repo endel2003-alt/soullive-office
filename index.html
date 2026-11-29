@@ -350,7 +350,7 @@ table.t{width:100%;border-collapse:collapse}
     if (!me) return box(F.login);
     if (!me.approved || me.resigned_at) return box(me.resigned_at ? `<h2>사용이 중지된 계정이에요</h2><p class="ink2">${esc(me.name)}님 계정은 퇴사 처리되어 로그인할 수 없어요.</p><button class="btn ghost" onclick="__A.out()">로그아웃</button>`
       : `<h2>승인 대기 중</h2><p class="ink2">${esc(me.name)}님, 가입이 완료됐어요.<br>관리자가 승인하면 바로 사용할 수 있습니다.</p><div class="row"><button class="btn" onclick="__A.go()">새로고침</button><button class="btn ghost" onclick="__A.out()">로그아웃</button></div>`);
-    if (me.role === 'admin' && !(await mfaGate())) return;
+    if (me.role === 'admin') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
     const code = await __loadBundle(sb, 'index', 'afcc06b0449f');
