@@ -346,14 +346,32 @@ table.t{width:100%;border-collapse:collapse}
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return box(F.login);
     if (recovering) return box(F.newpw);
-    const me = (await sb.from('profiles').select('name,approved,resigned_at').eq('id', session.user.id).maybeSingle()).data;
+    const me = (await sb.from('profiles').select('name,approved,resigned_at,role').eq('id', session.user.id).maybeSingle()).data;
     if (!me) return box(F.login);
     if (!me.approved || me.resigned_at) return box(me.resigned_at ? `<h2>사용이 중지된 계정이에요</h2><p class="ink2">${esc(me.name)}님 계정은 퇴사 처리되어 로그인할 수 없어요.</p><button class="btn ghost" onclick="__A.out()">로그아웃</button>`
       : `<h2>승인 대기 중</h2><p class="ink2">${esc(me.name)}님, 가입이 완료됐어요.<br>관리자가 승인하면 바로 사용할 수 있습니다.</p><div class="row"><button class="btn" onclick="__A.go()">새로고침</button><button class="btn ghost" onclick="__A.out()">로그아웃</button></div>`);
+    if (me.role === 'admin' && !(await mfaGate())) return;
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
-    const code = await __loadBundle(sb, 'index', '1915f256d712');
+    const code = await __loadBundle(sb, 'index', 'afcc06b0449f');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
+  }
+  /* 관리자 계정은 2단계 인증(OTP) — 처음엔 인증 앱 등록, 그다음부터는 로그인할 때 6자리 코드 */
+  let mfaFactor = null;
+  async function mfaGate() {
+    const a = must(await sb.auth.mfa.getAuthenticatorAssuranceLevel());
+    if (a.currentLevel === 'aal2') return true;
+    const f = must(await sb.auth.mfa.listFactors());
+    const v = (f.totp || []).find(x => x.status === 'verified');
+    const codeForm = `<form onsubmit="__A.mfa(event)"><div class="field"><div class="label">인증 앱의 6자리 코드</div><input class="in" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus style="letter-spacing:.3em;font-size:20px;text-align:center"></div><button class="btn pri lg" style="width:100%;justify-content:center">확인</button></form><p style="margin-top:14px;font-size:13px"><a href="#" onclick="__A.out();return false" class="muted">로그아웃</a></p>`;
+    if (v) { mfaFactor = v.id; box(`<h2>2단계 인증</h2><p class="muted" style="margin:0 0 18px">관리자 계정은 휴대폰 인증 앱(Google Authenticator 등)의 코드를 한 번 더 확인해요.</p>${codeForm}`); return false; }
+    for (const x of (f.all || []).filter(x => x.status !== 'verified')) { try { await sb.auth.mfa.unenroll({ factorId: x.id }); } catch { } }
+    const e = must(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'SOULLIVE Office ' + Date.now().toString(36) }));
+    mfaFactor = e.id;
+    box(`<h2>2단계 인증 등록</h2><p class="muted" style="margin:0 0 12px">관리자 계정 보호를 위해 처음 한 번 등록해요.<br>휴대폰의 <b>Google Authenticator</b> 또는 <b>Microsoft Authenticator</b> 앱에서 아래 QR을 찍고, 앱에 나온 6자리 코드를 입력하세요.</p>
+      <img src="${esc(e.totp.qr_code)}" alt="인증 앱 등록 QR 코드" style="width:180px;height:180px;display:block;margin:0 auto 8px;background:#fff;border-radius:8px">
+      <p class="muted" style="font-size:12px;text-align:center;margin:0 0 16px">QR을 찍을 수 없으면 앱에 이 키를 직접 입력: <code style="user-select:all">${esc(e.totp.secret)}</code></p>${codeForm}`);
+    return false;
   }
   async function __loadBundle(sb, name, ver) {
     try { const c = JSON.parse(localStorage.getItem('so_b_' + name) || 'null'); if (c && c.ver === ver) return c.code; } catch { }
@@ -369,6 +387,10 @@ table.t{width:100%;border-collapse:collapse}
   window.__A = {
     show: m => box(F[m]),
     go: () => busy(loadApp),
+    mfa: e => { e.preventDefault(); const code = e.target.code.value.trim(); busy(async () => {
+      const r = await sb.auth.mfa.challengeAndVerify({ factorId: mfaFactor, code });
+      if (r.error) throw new Error(/invalid|expired/i.test(r.error.message) ? '코드가 맞지 않아요. 앱에 나온 최신 6자리를 입력하세요' : r.error.message);
+      await loadApp(); }); },
     out: async () => { try { Object.keys(localStorage).filter(k => k.startsWith('so_b_')).forEach(k => localStorage.removeItem(k)); } catch { } await sb.auth.signOut(); box(F.login); },
     login: e => { e.preventDefault(); const f = e.target; busy(async () => { must(await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value })); await loadApp(); }); },
     signup: e => { e.preventDefault(); const f = e.target; busy(async () => {
