@@ -353,7 +353,7 @@ table.t{width:100%;border-collapse:collapse}
     if (me.role === 'admin') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
-    const code = await __loadBundle(sb, 'index', '255abc950e29');
+    const code = await __loadBundle(sb, 'index', '32d65accff72');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
   }
   /* 관리자 계정은 2단계 인증(OTP) — 처음엔 인증 앱 등록, 그다음부터는 로그인할 때 6자리 코드 */
