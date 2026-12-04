@@ -34,7 +34,8 @@ a{color:var(--brand)}
 
 /* layout */
 .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh;min-height:100dvh}
-.side{background:#17142A;color:#CFCBE3;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side{background:#17142A;color:#CFCBE3;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.side>*{flex-shrink:0}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;color:#fff;font-weight:800;letter-spacing:.02em;font-size:16px}
 .logo img{height:19px;width:auto;display:block}.logo small{font-size:11px;font-weight:600;letter-spacing:.14em;color:#B9A8FF;padding:3px 0 0}
 .authlogo{display:block;height:30px;width:auto;margin:0 0 26px}
@@ -353,7 +354,7 @@ table.t{width:100%;border-collapse:collapse}
     if (me.role === 'admin') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
-    const code = await __loadBundle(sb, 'index', '782593575784');
+    const code = await __loadBundle(sb, 'index', '1bfca528c9fe');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
   }
   /* 비밀번호 재설정: 2단계 인증을 등록한 계정은 인증 앱 코드를 함께 확인해야 바꿀 수 있어요 */
