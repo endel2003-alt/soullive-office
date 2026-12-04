@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>SOULLIVE 제안서</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#F6F5FA;color:#1D1B26}.m{max-width:480px;margin:90px auto;padding:28px;background:#fff;border:1px solid #E7E5EF;border-radius:14px;text-align:center}.m h2{margin:0 0 8px;font-size:18px}.m p{color:#5B5868;font-size:14px;line-height:1.6;margin:0}.spin{width:28px;height:28px;border:3px solid #E7E5EF;border-top-color:#8636F9;border-radius:50%;animation:s 1s linear infinite;margin:120px auto}@keyframes s{to{transform:rotate(360deg)}}</style>
+</head>
+<body>
+<div id="g"><div class="spin"></div></div>
+<script>
+/* SOULLIVE 제안서 공유 링크 — 링크(토큰)를 가진 사람만 그 제안서 한 건을 볼 수 있어요. */
+(async () => {
+  const g = document.getElementById('g');
+  const msg = (t, d) => { g.innerHTML = `<div class="m"><h2>${t}</h2><p>${d}</p></div>`; };
+  const m = /(?:^|[#&])k=([A-Za-z0-9_-]{20,})/.exec(location.hash) || /(?:[?&])k=([A-Za-z0-9_-]{20,})/.exec(location.search);
+  if (!m) return msg('링크를 확인해 주세요', '받으신 링크 전체를 그대로 열어 주세요.');
+  try {
+    const sb = supabase.createClient('https://iaorjonuhayrosewcugi.supabase.co', 'sb_publishable_lP9lRTCypxtLQv8-xPap3A_HEoUy-is', { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await sb.rpc('bm_share_view', { p_token: m[1] });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || !row.html) return msg('볼 수 없는 제안서예요', '링크가 만료되었거나 더 이상 공유되지 않아요. 담당자에게 새 링크를 요청해 주세요.');
+    document.open(); document.write(row.html); document.close();
+  } catch (e) { console.error(e); msg('제안서를 불러오지 못했어요', '잠시 후 다시 열어 주세요.'); }
+})();
+</script>
+</body>
+</html>
