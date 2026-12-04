@@ -46,9 +46,12 @@ body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun
     document.getElementById('f').onchange = async e => {
       const file = e.target.files[0]; if (!file) return; lg.textContent = '파일 읽는 중…';
       let d; try { d = JSON.parse(await file.text()); } catch { say('JSON 파일이 아니에요'); return; }
-      const cols = d.collections || {}; let ok = 0, fail = 0;
+      const cols = d.collections || {}; let ok = 0, fail = 0, kept = 0;
+      /* 첫 이전(11/29) 뒤에 Office에서 바뀐 문서는 덮어쓰지 않는다 */
+      const keep = new Set(); { let from = 0; for (;;) { const r = await sb.from('bm_docs').select('col,id').gt('updated_at', '2026-11-29T09:30:00Z').range(from, from + 999); if (r.error || !r.data.length) break; r.data.forEach(x => keep.add(x.col + '/' + x.id)); if (r.data.length < 1000) break; from += 1000; } }
+      say(`Office에서 바뀐 문서 ${keep.size}건은 그대로 둡니다`);
       for (const [col, docs] of Object.entries(cols)) {
-        const rows = Object.entries(docs).map(([id, data]) => ({ col, id, data }));
+        const all = Object.entries(docs); const rows = all.filter(([id]) => !keep.has(col + '/' + id)).map(([id, data]) => ({ col, id, data })); kept += all.length - rows.length;
         for (let i = 0; i < rows.length; i += 200) {
           const r = await sb.from('bm_docs').upsert(rows.slice(i, i + 200), { onConflict: 'col,id' });
           if (r.error) { fail += Math.min(200, rows.length - i); say(`${col}: 실패 — ${r.error.message}`); } else ok += Math.min(200, rows.length - i);
@@ -61,7 +64,7 @@ body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun
         const r = await sb.from('bm_files').upsert({ path, content }, { onConflict: 'path' });
         if (r.error) say(`파일 ${path}: 실패 — ${r.error.message}`); else { fk++; say(`파일 ${path}: ${(content.length / 1024).toFixed(0)}KB`); }
       }
-      say(`\n끝났어요 · 문서 ${ok.toLocaleString()}건${fail ? ` · 실패 ${fail}건` : ''} · 파일 ${fk}개`);
+      say(`\n끝났어요 · 문서 ${ok.toLocaleString()}건${kept ? ` · Office 변경 유지 ${kept}건` : ''}${fail ? ` · 실패 ${fail}건` : ''} · 파일 ${fk}개`);
     };
   }
   /* 관리자 전용: 내려받기·복사·메일 기록과 변경·삭제 이력 (#audit) */
