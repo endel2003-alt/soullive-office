@@ -93,7 +93,7 @@ body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun
     window.__SB = sb; window.__ME = { id: me.id, name: me.name, email: me.email, admin: me.role === 'admin' };
     if (/import/.test(location.hash) && me.role === 'admin') return importer(me);
     if (/audit/.test(location.hash) && me.role === 'admin') return auditView();
-    const code = await __loadBundle('bm', '1d5237133b6d');
+    const code = await __loadBundle('bm', 'c083b7cea810');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
   } catch (e) { console.error(e); box(`<h2>화면을 불러오지 못했어요</h2><p>${esc(e && e.message || e)}</p><button class="btn" onclick="location.reload()">새로고침</button>`); }
 })();
