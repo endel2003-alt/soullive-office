@@ -354,7 +354,7 @@ table.t{width:100%;border-collapse:collapse}
     if (me.role === 'admin') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
-    const code = await __loadBundle(sb, 'index', '081aaaec5d42');
+    const code = await __loadBundle(sb, 'index', '7d211729e937');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
   }
   /* 비밀번호 재설정: 2단계 인증을 등록한 계정은 인증 앱 코드를 함께 확인해야 바꿀 수 있어요 */
