@@ -351,10 +351,10 @@ table.t{width:100%;border-collapse:collapse}
     if (!me) return box(F.login);
     if (!me.approved || me.resigned_at) return box(me.resigned_at ? `<h2>사용이 중지된 계정이에요</h2><p class="ink2">${esc(me.name)}님 계정은 퇴사 처리되어 로그인할 수 없어요.</p><button class="btn ghost" onclick="__A.out()">로그아웃</button>`
       : `<h2>승인 대기 중</h2><p class="ink2">${esc(me.name)}님, 가입이 완료됐어요.<br>관리자가 승인하면 바로 사용할 수 있습니다.</p><div class="row"><button class="btn" onclick="__A.go()">새로고침</button><button class="btn ghost" onclick="__A.out()">로그아웃</button></div>`);
-    if (me.role === 'admin') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
+    if (me.role === 'admin' || me.role === 'accountant') { let pass = false; try { pass = await mfaGate(); } catch (e) { console.warn('2단계 인증을 준비하지 못해 이번에는 건너뜀', e); pass = true; } if (!pass) return; }
     if (started) return; started = true;
     $('#root').innerHTML = '<div class="spinner"></div>';
-    const code = await __loadBundle(sb, 'index', '5c680b1f2063');
+    const code = await __loadBundle(sb, me.role === 'accountant' ? 'acct' : 'index', me.role === 'accountant' ? '42664432b36c' : '6ddff132dc67');
     const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
   }
   /* 비밀번호 재설정: 2단계 인증을 등록한 계정은 인증 앱 코드를 함께 확인해야 바꿀 수 있어요 */
@@ -371,7 +371,7 @@ table.t{width:100%;border-collapse:collapse}
     const f = must(await sb.auth.mfa.listFactors());
     const v = (f.totp || []).find(x => x.status === 'verified');
     const codeForm = `<form onsubmit="__A.mfa(event)"><div class="field"><div class="label">인증 앱의 6자리 코드</div><input class="in" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus style="letter-spacing:.3em;font-size:20px;text-align:center"></div><button class="btn pri lg" style="width:100%;justify-content:center">확인</button></form><p style="margin-top:14px;font-size:13px"><a href="#" onclick="__A.out();return false" class="muted">로그아웃</a></p>`;
-    if (v) { mfaFactor = v.id; box(`<h2>2단계 인증</h2><p class="muted" style="margin:0 0 18px">관리자 계정은 휴대폰 인증 앱(Google Authenticator 등)의 코드를 한 번 더 확인해요.</p>${codeForm}`); return false; }
+    if (v) { mfaFactor = v.id; box(`<h2>2단계 인증</h2><p class="muted" style="margin:0 0 18px">관리자·회계 계정은 휴대폰 인증 앱(Google Authenticator 등)의 코드를 한 번 더 확인해요.</p>${codeForm}`); return false; }
     for (const x of (f.all || []).filter(x => x.status !== 'verified')) { try { await sb.auth.mfa.unenroll({ factorId: x.id }); } catch { } }
     const e = must(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'SOULLIVE Office ' + Date.now().toString(36) }));
     mfaFactor = e.id;
